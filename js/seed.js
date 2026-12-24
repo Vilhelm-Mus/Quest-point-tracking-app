@@ -3,26 +3,26 @@ import { uid } from './model.js';
 
 const card = (name, how, up, upv, down = '', downv = 0) => ({ id: uid(), name, how, up, upv, down, downv });
 const slot = (label, on, ...cards) => ({ label, cards, on: on ? cards[0].id : null });
-const quest = (id, area, axes, name, note, more = {}) => ({ id, area, axes, name, note, base: 10, type: 'tap', pin: false, per: 1, unit: '', each: false, main: [], help: [], ...more });
+const quest = (id, area, axes, name, note, more = {}) => ({ id, area, axes, name, note, base: 10, type: 'tap', pin: false, rep: true, per: 1, unit: '', each: false, main: [], help: [], ...more });
 
 export const seed = () => ({
-  app: 'quest-points', v: 1, backupAt: null, clock: null,
+  app: 'quest-points', v: 1, backupAt: null, mine: false, rules: 3, clock: null,
   quests: [
     quest('push', 'body', ['power'], 'Incline push-up ×12', 'Three seconds down', { main: ['chest'], help: ['triceps', 'shoulder'] }),
     quest('row', 'body', ['power'], 'Dumbbell row ×15', 'Flat back, hold 2 s', { main: ['upback'], help: ['biceps', 'forearm'] }),
     quest('walk', 'body', ['power', 'agility'], 'Walk', 'Push off the toes', { type: 'walk', base: 0, main: ['calf'] }),
-    quest('sleep', 'body', ['power', 'calm'], 'Sleep', 'Lights out by eleven', { type: 'sleep' }),
+    quest('sleep', 'body', ['power', 'calm'], 'Sleep', 'Lights out by eleven', { type: 'sleep', base: 20 }),
     quest('lang', 'mind', ['wisdom'], 'Language 20 min', 'Phone in a drawer'),
     quest('pause', 'mind', ['calm'], 'Paused to reply', 'One breath first'),
     quest('draw', 'soul', ['meaning', 'wisdom'], 'Draw 20 min', 'For fun, no erasing'),
     quest('thank', 'soul', ['bond'], 'Thanked someone', 'Say what for'),
     quest('rest', 'body', ['power', 'calm'], 'Rest day', 'Light stretch only', { type: 'once' }),
-    quest('press', 'body', ['power'], 'Shoulder press ×12', 'Ribs down, no lean', { main: ['shoulder'], help: ['triceps'] }),
-    quest('curl', 'body', ['power'], 'Hammer curl ×12', 'Lower for 3 seconds', { main: ['biceps'], help: ['forearm'] }),
-    quest('squat', 'body', ['power'], 'Split squat ×10', 'Each side', { main: ['quad', 'glute'], help: ['abs'] }),
-    quest('hinge', 'body', ['power'], 'Deadlift ×10', 'One leg, each side', { main: ['ham'], help: ['glute', 'lowback'] }),
-    quest('raise', 'body', ['power'], 'Calf raise ×12', 'One leg, each side', { main: ['calf'] }),
-    quest('bug', 'body', ['power'], 'Dead bug ×10', 'Lower back stays flat', { main: ['abs'] })
+    quest('press', 'body', ['power'], 'Shoulder press ×12', 'Ribs down, no lean', { rep: false, main: ['shoulder'], help: ['triceps'] }),
+    quest('curl', 'body', ['power'], 'Hammer curl ×12', 'Lower for 3 seconds', { rep: false, main: ['biceps'], help: ['forearm'] }),
+    quest('squat', 'body', ['power'], 'Split squat ×10', 'Each side', { rep: false, main: ['quad', 'glute'], help: ['abs'] }),
+    quest('hinge', 'body', ['power'], 'Deadlift ×10', 'One leg, each side', { rep: false, main: ['ham'], help: ['glute', 'lowback'] }),
+    quest('raise', 'body', ['power'], 'Calf raise ×12', 'One leg, each side', { rep: false, main: ['calf'] }),
+    quest('bug', 'body', ['power'], 'Dead bug ×10', 'Lower back stays flat', { rep: false, main: ['abs'] })
   ],
   todos: [], books: [], past: [], days: {}, main: [0, 3, 6],
   slots: [

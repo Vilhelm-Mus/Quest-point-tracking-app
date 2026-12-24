@@ -38,7 +38,19 @@ export function targetName(S, v) {
   const hit = targets(S).find((x) => x.v === v);
   return hit ? hit.t : 'Removed quest';
 }
-export const activeCards = (S) => S.slots.map((s) => s.cards.find((c) => c.id === s.on)).filter(Boolean);
+// slots 0-2 are body, 3-5 mind, 6-8 soul. Any skill of an area fits any of its three slots;
+// which slot keeps the card in its list only says where the card is stored
+export const areaSlots = (S, area) => S.slots.slice(area * 3, area * 3 + 3);
+export const areaCards = (S, area) => areaSlots(S, area).flatMap((s) => s.cards);
+export const cardIn = (S, i) => areaCards(S, Math.floor(i / 3)).find((c) => c.id === S.slots[i].on) || null;
+export const activeCards = (S) => S.slots.map((_, i) => cardIn(S, i)).filter(Boolean);
+// a skill that is already in another slot changes places with the one here
+export function putCard(S, i, id) {
+  const there = areaSlots(S, Math.floor(i / 3)).find((s) => s.on === id);
+  if (there) there.on = S.slots[i].on;
+  S.slots[i].on = id;
+}
+export function removeCard(S, id) { for (const s of S.slots) { s.cards = s.cards.filter((c) => c.id !== id); if (s.on === id) s.on = null; } }
 // onlyUp leaves out what cards lower: to-dos and drawing pages are never worth less than planned
 export function percent(S, tags, onlyUp = false) {
   let sum = 0;
@@ -81,20 +93,20 @@ export function gains(S, q, base = q.base, onlyUp = false) {
   }
   return { pts: round(pts), ax: roundAll(ax), mu: roundAll(mu) };
 }
-// Sleep in minutes: 6 h is worth the full points, 7 h one and a half times, 8 h or more two and a half times.
+// Sleep in minutes: 6 h is worth the full points, 7 h twice that, 8 h or more three and a half times.
 // In between it rises little by little, and a short night still counts for something.
 export function sleepFactor(min) {
   const h = min / 60;
-  return h <= 6 ? h / 6 : h <= 7 ? 1 + (h - 6) * 0.5 : h <= 8 ? 1.5 + (h - 7) : 2.5;
+  return h <= 6 ? h / 6 : h <= 7 ? 1 + (h - 6) : h <= 8 ? 2 + (h - 7) * 1.5 : 3.5;
 }
 export const sleepWord = (min) => (min < 360 ? 'Every hour counts' : min < 420 ? 'Full points' : min < 480 ? 'Bonus!' : 'Super bonus!');
-// 100 steps = 1 point of Power, 300 steps = 1 point of Agility; the muscles get 30% of the walking points
+// 200 steps = 1 point of Power, 600 steps = 1 point of Agility; the muscles get 30% of the walking points
 export function walkGains(S, steps) {
   const q = S.quests.find((x) => x.id === 'walk') || { main: ['calf'], help: [] };
-  const power = steps / 100 * Math.max(0, 1 + percent(S, ['walk', 'power']));
-  const agility = steps / 300 * Math.max(0, 1 + percent(S, ['agility']));
+  const power = steps / 200 * Math.max(0, 1 + percent(S, ['walk', 'power']));
+  const agility = steps / 600 * Math.max(0, 1 + percent(S, ['agility']));
   const mu = {};
-  for (const [m, s] of muscleShare(q.main, q.help)) mu[m] = steps / 100 * 0.3 * s * Math.max(0, 1 + percent(S, ['walk', ...muscleTags(m)]));
+  for (const [m, s] of muscleShare(q.main, q.help)) mu[m] = steps / 200 * 0.3 * s * Math.max(0, 1 + percent(S, ['walk', ...muscleTags(m)]));
   return { pts: round(power + agility), ax: roundAll({ power, agility }), mu: roundAll(mu) };
 }
 // finishing in time adds 20%; late still earns the full base
@@ -177,8 +189,10 @@ export const notesOf = (d) => [...(d.notes || []), ...d.e.filter((e) => e.note).
 
 const rank = (t) => (t.due === null ? Infinity : t.due);
 // open quests: pinned first, then priority, then the nearest deadline; past due goes to the end
-export function sortTodos(todos, now) {
+// once the person drags them (mine), their own order counts: pinned first, past due still last
+export function sortTodos(todos, now, mine = false) {
   const late = (t) => t.due !== null && t.due < now;
+  if (mine) return todos.filter((t) => !t.done).sort((a, b) => late(a) - late(b) || !!b.pin - !!a.pin);
   return todos.filter((t) => !t.done).sort((a, b) => !!b.pin - !!a.pin || late(a) - late(b) || b.prio - a.prio || (rank(a) === rank(b) ? 0 : rank(a) - rank(b)));
 }
 // whole calendar days, so something due tomorrow night has 1 day left
@@ -231,6 +245,16 @@ export function pageState(b, page) {
   const t = b.stages.length > 2 ? far / (b.stages.length - 2) : 0;
   return t < 0.3 ? 1 : t < 0.6 ? 2 : 3;
 }
+// puts the items with these ids in this order; anything else keeps its place
+export function reorder(list, ids) {
+  const queue = ids.map((id) => list.find((x) => x.id === id)).filter(Boolean);
+  return list.map((x) => (ids.includes(x.id) ? queue.shift() : x));
+}
+// an exercise works muscles: it lives in Body, and on Repeat only when asked (rep)
+export const isMove = (q) => q.type !== 'walk' && q.type !== 'sleep' && q.main.length + q.help.length > 0;
+export const onRepeat = (q) => !isMove(q) || q.rep;
+// a copy goes right after its original
+export function putAfter(list, x, id) { const i = list.findIndex((y) => y.id === id); list.splice(i < 0 ? list.length : i + 1, 0, x); }
 export const pastLike = (S, b) => S.past.filter((p) => typeKey(p) === typeKey(b));
 export const spent = (b) => b.stages.reduce((s, g) => s + g.min, 0);
 export const hm = (n) => { const t = Math.round(n), h = Math.floor(t / 60); return h ? h + ' h' + (t % 60 ? ' ' + (t % 60) + ' min' : '') : t + ' min'; };
@@ -286,8 +310,10 @@ export const stopClock = (c, now) => ({ ...c, start: null, acc: 0, ask: Math.max
 
 // ---------- body ----------
 
-export const MARKS = [0, 0.01, 250, 1000, 3000];
-export const tierOf = (n) => MARKS.filter((x) => n >= x).length - 1;
+// eight levels of heat, dark blue (0) to white (7): for all points so far, and for one day of training
+export const MARKS = [0, 0.01, 100, 250, 500, 1000, 2000, 3000];
+export const DAY_MARKS = [0, 0.01, 10, 16, 22, 32, 45, 60];
+export const tierOf = (n, marks = MARKS) => marks.filter((x) => n >= x).length - 1;
 export function muscleWeek(S, m, today) {
   const list = (end) => Array.from({ length: 7 }, (_, i) => sumDay(S.days[shiftDay(today, end - 6 + i)]).mu[m] || 0);
   const week = list(0), before = list(-7);
@@ -314,15 +340,17 @@ export function clean(raw) {
   const map = (x, ok) => { const o = {}; if (x && typeof x === 'object') for (const k of ok) if (typeof x[k] === 'number' && isFinite(x[k])) o[k] = num(x[k], 0, 1e9, 0); return o; };
   const isDay = (k) => /^\d{4}-\d\d-\d\d$/.test(k);
 
-  const S = { app: 'quest-points', v: 1, backupAt: time(raw.backupAt) };
+  const S = { app: 'quest-points', v: 1, backupAt: time(raw.backupAt), mine: raw.mine === true, rules: 3 };
   S.quests = arr(raw.quests, 500).map((q) => {
     const main = from(q.main, MUSCLE_IDS);
     // version 1.0 had no types: walking and sleep were recognised by their id
     const old = q.id === 'sleep' ? 'sleep' : q.once === true ? 'once' : 'tap';
     const type = q.id === 'walk' ? 'walk' : ['tap', 'once', 'amount', 'sleep'].includes(q.type) ? q.type : old;
     const name = !q.type && q.id === 'sleep' && q.name === 'Slept 6–7 h' ? 'Sleep' : str(q.name, 60, 'Quest');
-    return { id: id(q.id), area: area(q.area), axes: from(q.axes, AXIS_IDS), name, note: str(q.note, 80), base: num(q.base, 0, 99, 10), type, pin: q.pin === true, per: int(q.per, 1, 999999, 1), unit: str(q.unit, 12), each: q.each === true, main, help: from(q.help, MUSCLE_IDS).filter((m) => !main.includes(m)) };
+    return { id: id(q.id), area: area(q.area), axes: from(q.axes, AXIS_IDS), name, note: str(q.note, 80), base: num(q.base, 0, 99, 10), type, pin: q.pin === true, rep: typeof q.rep === 'boolean' ? q.rep : !(main.length + (Array.isArray(q.help) ? q.help.length : 0)) || q.pin === true || ['push', 'row'].includes(q.id), per: int(q.per, 1, 999999, 1), unit: str(q.unit, 12), each: q.each === true, main, help: from(q.help, MUSCLE_IDS).filter((m) => !main.includes(m)) };
   });
+  // rules 3 (version 1.5): a full night is worth 20 instead of 10 or 15, unless the person chose another number
+  if (raw.rules !== 3) for (const q of S.quests) if (q.id === 'sleep' && (q.base === 10 || (raw.rules === 2 && q.base === 15))) q.base = 20;
   S.todos = arr(raw.todos, 2000).map((t) => ({ id: id(t.id), area: area(t.area), axes: from(t.axes, AXIS_IDS), name: str(t.name, 60, 'Quest'), note: str(t.note, 80), prio: int(t.prio, 1, 3, 2), pin: t.pin === true, base: num(t.base, 0, 99, 10), due: time(t.due), made: time(t.made) || Date.now(), done: t.done && isDay(t.done.d) ? { d: t.done.d, u: str(t.done.u, 40), p: num(t.done.p, 0, 1e6, 0) } : null }));
   const kind = (x) => ({ kind: ['book', 'illust', 'custom'].includes(x.kind) ? x.kind : 'book', word: str(x.word, 10), unit: str(x.unit, 12) });
   S.books = arr(raw.books, 100).map((b) => {
@@ -334,9 +362,10 @@ export function clean(raw) {
   if (raw.slots.length !== 9) throw new Error('This backup is missing skill slots.');
   S.slots = arr(raw.slots, 9).map((s) => {
     const cards = arr(s.cards, 100).map((c) => ({ id: id(c.id), name: str(c.name, 40, 'Skill'), how: str(c.how, 80), up: str(c.up, 50), upv: int(c.upv, 0, 99, 0), down: str(c.down, 50), downv: int(c.downv, 0, 99, 0) }));
-    return { label: str(s.label, 12, 'Slot'), cards, on: cards.some((c) => c.id === s.on) ? s.on : null };
+    return { label: str(s.label, 12, 'Slot'), cards, on: s.on };
   });
   if (S.slots.length !== 9) throw new Error('This backup is missing skill slots.');
+  S.slots.forEach((s, i) => { if (!cardIn(S, i) || areaSlots(S, Math.floor(i / 3)).slice(0, i % 3).some((x) => x.on === s.on)) s.on = null; });
   S.main = [0, 1, 2].map((g) => int(Array.isArray(raw.main) ? raw.main[g] : g * 3, g * 3, g * 3 + 2, g * 3));
   S.days = {};
   for (const k of Object.keys(raw.days)) {

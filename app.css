@@ -26,3 +26,16 @@ noscript { color: #F4F7F2; padding: 40px 20px; display: block; }
 @keyframes shine-now { from { transform: translateX(-160%) skewX(-20deg); } to { transform: translateX(260%) skewX(-20deg); } }
 @keyframes arrive { 0% { opacity: 0; transform: scale(0.4); } 70% { opacity: 1; transform: scale(1.12); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .shine::after, .fresh .star, .fresh .shine::after { animation: none; } }
+
+/* small boxes, but the finger may also land in the gaps between them */
+.page-box::before { content: ''; position: absolute; top: -3px; right: -3px; bottom: -3px; left: -3px; }
+.page-box .star { width: 100%; height: 100%; margin: -50% 0 0 -50%; }
+.page-box .star path { stroke: none; }
+
+/* when the phone gives the app a little less than the full screen, Skills and Body still fit above the menu */
+@media (max-height: 560px) {
+  .realm { height: 134px !important; }
+  .realm-row { height: 36px !important; }
+  .muscle { min-height: 169px !important; padding-top: 3px !important; padding-bottom: 3px !important; }
+  .muscle-top { height: 33px !important; }
+}

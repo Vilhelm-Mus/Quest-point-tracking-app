@@ -1,9 +1,9 @@
 // Keeps a full copy of the app on the phone, so it opens without internet.
 // Change the number whenever any file changes: that is what tells phones there is an update.
-const CACHE = 'quest-points-4';
+const CACHE = 'quest-points-15';
 const FILES = [
   './', 'index.html', 'app.css', 'manifest.webmanifest',
-  'js/app.js', 'js/model.js', 'js/seed.js', 'js/dom.js', 'js/figure.js', 'js/templates.js',
+  'js/app.js', 'js/model.js', 'js/seed.js', 'js/dom.js', 'js/drag.js', 'js/figure.js', 'js/templates.js',
   'fonts/chakra-petch-latin-700-normal.woff2', 'fonts/chakra-petch-thai-700-normal.woff2',
   'fonts/sarabun-latin-400-normal.woff2', 'fonts/sarabun-thai-400-normal.woff2', 'fonts/sarabun-latin-600-normal.woff2', 'fonts/sarabun-thai-600-normal.woff2',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'
