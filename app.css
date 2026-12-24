@@ -1,0 +1,28 @@
+@font-face { font-family: 'Chakra Petch'; font-weight: 700; font-display: swap; src: url(fonts/chakra-petch-latin-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Chakra Petch'; font-weight: 700; font-display: swap; src: url(fonts/chakra-petch-thai-700-normal.woff2) format('woff2'); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: Sarabun; font-weight: 400; font-display: swap; src: url(fonts/sarabun-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Sarabun; font-weight: 400; font-display: swap; src: url(fonts/sarabun-thai-400-normal.woff2) format('woff2'); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: Sarabun; font-weight: 600; font-display: swap; src: url(fonts/sarabun-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: Sarabun; font-weight: 600; font-display: swap; src: url(fonts/sarabun-thai-600-normal.woff2) format('woff2'); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+
+html, body { margin: 0; height: 100%; overflow: hidden; background: #33454B; }
+body { font-family: Sarabun, sans-serif; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#app { position: fixed; top: 0; bottom: 0; left: 0; right: 0; max-width: 430px; margin: 0 auto; }
+button { font-family: inherit; line-height: inherit; margin: 0; cursor: pointer; touch-action: manipulation; -webkit-appearance: none; appearance: none; }
+button:active { transform: translateY(2px); }
+input, textarea, select { -webkit-user-select: text; user-select: text; -webkit-appearance: none; appearance: none; margin: 0; }
+input[type='date'], input[type='datetime-local'] { min-width: 0; display: block; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid #F0C35A; outline-offset: -2px; }
+#app ::-webkit-scrollbar { display: none; }
+noscript { color: #F4F7F2; padding: 40px 20px; display: block; }
+
+/* finished pages: a band of light crosses every box at the same moment, like glass. Only a slide, so it costs the phone almost nothing */
+.star { position: absolute; left: 50%; top: 50%; width: 92%; height: 92%; margin: -46% 0 0 -46%; }
+.shine { position: absolute; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; pointer-events: none; }
+.shine::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 70%; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.25) 30%, rgba(255, 255, 255, 0.85) 50%, rgba(255, 255, 255, 0.25) 70%, rgba(255, 255, 255, 0)); transform: translateX(-160%) skewX(-20deg); animation: shine 5s ease-in-out infinite; }
+.fresh .star { animation: arrive 0.4s ease-out 1; }
+.fresh .shine::after { animation: shine-now 0.9s ease-in-out 0.25s 1, shine 5s ease-in-out 1.2s infinite; }
+@keyframes shine { 0%, 78% { transform: translateX(-160%) skewX(-20deg); } 98%, 100% { transform: translateX(260%) skewX(-20deg); } }
+@keyframes shine-now { from { transform: translateX(-160%) skewX(-20deg); } to { transform: translateX(260%) skewX(-20deg); } }
+@keyframes arrive { 0% { opacity: 0; transform: scale(0.4); } 70% { opacity: 1; transform: scale(1.12); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .shine::after, .fresh .star, .fresh .shine::after { animation: none; } }
